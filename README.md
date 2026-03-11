@@ -2,6 +2,20 @@
 
 Real-time AI copilot for customer service agents. Listens to live calls, detects topic shifts, and proactively surfaces relevant knowledge base articles and customer records alongside suggested responses.
 
+## How the AI-powered Feature Works
+
+1. **Transcription**: Twilio streams raw audio to the backend via WebSocket. Audio is forwarded to Deepgram's streaming API which returns real-time transcript segments with speaker labels (agent vs customer).
+
+2. **Topic detection**: Every 6 final transcript segments, the last 20 utterances are sent to Claude with a prompt asking whether the conversation topic has meaningfully shifted. If yes, Claude returns the new topics and entities.
+
+3. **Parallel lookups**: On topic shift, two searches run in parallel:
+   - Vector similarity search in the knowledge base (using the detected topics/entities as the query)
+   - Customer transaction lookup filtered by the mentioned entities
+
+4. **Synthesis**: Both result sets + the recent transcript are sent to Claude, which generates up to 3 info cards and a suggested response for the agent.
+
+5. **Post-call summary**: When the call ends, the full transcript is sent to Claude to generate a structured summary that is persisted to the database and displayed to the agent.
+
 ## Architecture
 
 ```
@@ -119,20 +133,6 @@ customer-service-ai/
 | `ANTHROPIC_API_KEY` | Anthropic (Claude) API key |
 | `OPENAI_API_KEY` | OpenAI API key (embeddings only) |
 | `PUBLIC_URL` | Public HTTPS URL of the backend (ngrok URL in dev) |
-
-## How the AI Works
-
-1. **Transcription**: Twilio streams raw audio to the backend via WebSocket. Audio is forwarded to Deepgram's streaming API which returns real-time transcript segments with speaker labels (agent vs customer).
-
-2. **Topic detection**: Every 6 final transcript segments, the last 20 utterances are sent to Claude with a prompt asking whether the conversation topic has meaningfully shifted. If yes, Claude returns the new topics and entities.
-
-3. **Parallel lookups**: On topic shift, two searches run in parallel:
-   - Vector similarity search in the knowledge base (using the detected topics/entities as the query)
-   - Customer transaction lookup filtered by the mentioned entities
-
-4. **Synthesis**: Both result sets + the recent transcript are sent to Claude, which generates up to 3 info cards and a suggested response for the agent.
-
-5. **Post-call summary**: When the call ends, the full transcript is sent to Claude to generate a structured summary that is persisted to the database and displayed to the agent.
 
 ## System Diagram
 
